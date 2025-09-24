@@ -37,32 +37,40 @@
   
   /* Header/Nav */
   header {
-    background:var(--primary);
+    background:#fff;
     padding:1rem 2rem;
     display:flex;align-items:center;
+    border-bottom:1px solid #e2e8f0;
   }
-  .logo-title { display:flex;align-items:center; }
-  .logo-title img { height:38px;margin-right:12px; }
-  .titles h1 { margin:0;font-size:1.75rem;color:#fff; }
-  .titles .subtag { margin:0;font-size:.9rem;opacity:.85;color:#fff; }
+  [data-theme="dark"] header {
+    background:#1a202c;
+    border-bottom:1px solid #2d3748;
+  }
+  .logo-title { display:flex;flex-direction:column;align-items:flex-start; }
+  .logo-title img { height:38px;margin-bottom:4px; }
+  .subtag { margin:0;font-size:.9rem;color:#718096; }
+  [data-theme="dark"] .subtag { color:#a0aec0; }
   #toggle-dark {
-    margin-left:1rem; background:var(--accent); color:var(--text);
+    margin-left:1rem; background:#005bbb; color:#fff;
     border:none;padding:.5rem 1rem;border-radius:var(--radius);
-    cursor:pointer;transition:opacity var(--transition);
+    cursor:pointer;transition:background var(--transition);
   }
-  #toggle-dark:hover { opacity:.8; }
+  #toggle-dark:hover { background:#0041a8; }
   nav { margin-left:auto; display:flex;gap:1rem; }
   nav a {
-    color:rgba(255,255,255,.85);
+    color:#1a202c;
     text-decoration:none;font-weight:500;padding:.5rem;
     position:relative;transition:color var(--transition);
   }
-  nav a.active, nav a:hover { color:#fff; }
+  [data-theme="dark"] nav a { color:#edf2f7; }
+  nav a.active, nav a:hover { color:#005bbb; }
+  [data-theme="dark"] nav a.active, [data-theme="dark"] nav a:hover { color:#63b3ed; }
   nav a::after {
     content:'';position:absolute;bottom:0;left:50%;
-    width:0;height:3px;background:var(--accent);
+    width:0;height:3px;background:#005bbb;
     border-radius:2px;transition:width var(--transition),left var(--transition);
   }
+  [data-theme="dark"] nav a::after { background:#63b3ed; }
   nav a.active::after,nav a:hover::after { width:100%;left:0; }
   
   /* Main sections */
