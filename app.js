@@ -2,6 +2,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // TOAST
     const toastContainer = document.createElement('div');
     toastContainer.id = 'toast-container';
+    toastContainer.setAttribute('aria-live', 'polite');
+    toastContainer.setAttribute('aria-atomic', 'true');
     document.body.appendChild(toastContainer);
     function showToast(msg, type='info') {
       const t = document.createElement('div');
@@ -16,35 +18,98 @@ document.addEventListener('DOMContentLoaded', () => {
     // ENTROPY OVERLAY
     const overlay = document.getElementById('entropy-overlay');
     const countEl = document.getElementById('entropy-count');
+    const progressEl = document.getElementById('entropy-progress');
     const entropy = [];
     document.body.addEventListener('mousemove', function onMove(e) {
       if (entropy.length < 100) {
         entropy.push(e.clientX & 0xff, e.clientY & 0xff);
-        countEl.textContent = Math.min(entropy.length, 100);
+        const progress = Math.min(entropy.length, 100);
+        countEl.textContent = progress;
+        progressEl.style.width = `${progress}%`;
       }
       if (entropy.length >= 100) {
         document.body.removeEventListener('mousemove', onMove);
         overlay.style.display = 'none';
-        showToast('Entropy collected, ready!', 'success');
+        showToast('Security initialization complete!', 'success');
       }
     });
   
-    // DARK MODE
+    // DARK MODE with shadcn/ui theming
     const darkToggle = document.getElementById('toggle-dark');
     darkToggle.addEventListener('click', () => {
-      const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', theme);
-      darkToggle.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
-      showToast(`${theme.charAt(0).toUpperCase()+theme.slice(1)} mode enabled`, 'info');
+      const isDark = document.documentElement.classList.contains('dark');
+      if (isDark) {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.setAttribute('data-theme', 'light');
+        darkToggle.textContent = 'Dark Mode';
+        showToast('Light mode enabled', 'info');
+      } else {
+        document.documentElement.classList.add('dark');
+        document.documentElement.setAttribute('data-theme', 'dark');
+        darkToggle.textContent = 'Light Mode';
+        showToast('Dark mode enabled', 'info');
+      }
+    });
+
+    // SIDEBAR TOGGLE
+    const navToggle = document.getElementById('nav-toggle');
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    function setSidebarOpen(open) {
+      sidebar.classList.toggle('open', open);
+      navToggle.setAttribute('aria-expanded', String(open));
+      document.body.classList.toggle('no-scroll', open);
+      if (backdrop) backdrop.setAttribute('aria-hidden', String(!open));
+    }
+    navToggle.addEventListener('click', () => {
+      const willOpen = !sidebar.classList.contains('open');
+      setSidebarOpen(willOpen);
+    });
+    // Close sidebar when clicking a link on mobile
+    sidebar.addEventListener('click', (e) => {
+      if (e.target.tagName === 'A' && window.innerWidth <= 768) {
+        setSidebarOpen(false);
+      }
+    });
+    // Close sidebar when clicking the backdrop
+    if (backdrop) {
+      backdrop.addEventListener('click', () => setSidebarOpen(false));
+    }
+    // Close on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && sidebar.classList.contains('open')) setSidebarOpen(false);
+    });
+
+    // COPY BUTTONS
+    document.addEventListener('click', (e) => {
+      if (e.target.classList.contains('copy-btn')) {
+        const targetId = e.target.dataset.target;
+        const targetEl = document.getElementById(targetId);
+        if (targetEl && targetEl.textContent.trim()) {
+          navigator.clipboard.writeText(targetEl.textContent.trim()).then(() => {
+            showToast('Copied to clipboard', 'success');
+          }).catch(() => {
+            showToast('Failed to copy', 'error');
+          });
+        }
+      }
     });
   
-    // NAVIGATION
+    // ENHANCED NAVIGATION WITH ANIMATIONS
     const sections = [...document.querySelectorAll('section')];
-    const links    = [...document.querySelectorAll('nav a')];
+    const links    = [...document.querySelectorAll('#sidebar a')];
     function navigate() {
       const id = location.hash.slice(1) || 'about';
-      sections.forEach(s => s.id === id ? s.classList.add('active') : s.classList.remove('active'));
+      sections.forEach(s => {
+        if (s.id === id) {
+          s.classList.add('active');
+          animateSection(s.id);
+        } else {
+          s.classList.remove('active');
+        }
+      });
       links.forEach(a => a.id === `nav-${id}` ? a.classList.add('active') : a.classList.remove('active'));
+      if (window.innerWidth <= 768) setSidebarOpen(false);
       window.scrollTo({ top:0, behavior:'smooth' });
     }
     window.addEventListener('hashchange', navigate);
@@ -72,17 +137,153 @@ document.addEventListener('DOMContentLoaded', () => {
       URL.revokeObjectURL(url);
     }
   
-    // WRAPPER FOR PGP OPERATIONS
-    function setupForm(formId, handler) {
-      document.getElementById(formId).addEventListener('submit', async e => {
-        e.preventDefault();
-        try {
-          await handler();
-        } catch (err) {
-          showToast(`${formId} failed: ${err.message}`, 'error');
+    // ENHANCED FORM VALIDATION
+    function validateField(field, validationId, rules) {
+      const value = field.value.trim();
+      const validationEl = document.getElementById(validationId);
+      let isValid = true;
+      let message = '';
+
+      for (const rule of rules) {
+        if (!rule.test(value)) {
+          isValid = false;
+          message = rule.message;
+          break;
+        }
+      }
+
+      field.classList.toggle('invalid', !isValid && value);
+      field.classList.toggle('valid', isValid && value);
+      
+      if (validationEl) {
+        validationEl.textContent = message;
+        validationEl.className = `validation-message ${isValid ? 'success' : 'error'} ${message ? 'show' : ''}`;
+      }
+      
+      return isValid;
+    }
+
+    // DRAG AND DROP FUNCTIONALITY
+    function setupDragDrop() {
+      document.querySelectorAll('.drop-zone').forEach(zone => {
+        const targetId = zone.dataset.target;
+        const textarea = document.getElementById(targetId);
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+          zone.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+          zone.addEventListener(eventName, () => zone.classList.add('drag-over'), false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+          zone.addEventListener(eventName, () => zone.classList.remove('drag-over'), false);
+        });
+        
+        zone.addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+          const dt = e.dataTransfer;
+          const files = dt.files;
+          
+          if (files.length > 0) {
+            const file = files[0];
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              textarea.value = e.target.result;
+              textarea.dispatchEvent(new Event('input'));
+              showToast(`File "${file.name}" loaded successfully`, 'success');
+            };
+            reader.readAsText(file);
+          }
         }
       });
     }
+
+    // KEYBOARD SHORTCUTS
+    function setupKeyboardShortcuts() {
+      document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          switch(e.key.toLowerCase()) {
+            case 'g':
+              e.preventDefault();
+              location.hash = '#keygen';
+              document.getElementById('gen-name').focus();
+              break;
+            case 'e':
+              e.preventDefault();
+              location.hash = '#encrypt';
+              document.getElementById('encrypt-message').focus();
+              break;
+            case 'd':
+              e.preventDefault();
+              location.hash = '#decrypt';
+              document.getElementById('decrypt-message').focus();
+              break;
+            case 's':
+              e.preventDefault();
+              location.hash = '#sign';
+              document.getElementById('sign-message').focus();
+              break;
+            case 'v':
+              e.preventDefault();
+              location.hash = '#verify';
+              document.getElementById('verify-message').focus();
+              break;
+          }
+        }
+      });
+    }
+
+    // ENHANCED WRAPPER FOR PGP OPERATIONS
+    function setupForm(formId, handler) {
+      document.getElementById(formId).addEventListener('submit', async e => {
+        e.preventDefault();
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const originalText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="loading-spinner"></span> Processing...';
+        
+        try {
+          await handler();
+          showToast(`${formId.replace('form-', '')} completed successfully`, 'success');
+        } catch (err) {
+          const suggestions = getErrorSuggestions(err.message);
+          showToast(`${formId.replace('form-', '')} failed: ${err.message}${suggestions ? '. ' + suggestions : ''}`, 'error');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalText;
+        }
+      });
+    }
+
+    // ERROR SUGGESTIONS
+    function getErrorSuggestions(errorMessage) {
+      const suggestions = {
+        'Invalid armor': 'Make sure you pasted the complete PGP key including headers and footers',
+        'Incorrect key passphrase': 'Check your passphrase and try again',
+        'No valid encryption keys': 'Ensure you\'re using the recipient\'s public key for encryption',
+        'No valid decryption keys': 'Make sure you\'re using your private key for decryption',
+        'Invalid signature': 'Verify you\'re using the correct public key for signature verification'
+      };
+      
+      for (const [error, suggestion] of Object.entries(suggestions)) {
+        if (errorMessage.includes(error)) {
+          return suggestion;
+        }
+      }
+      return null;
+    }
+
+    // Initialize enhanced features
+    setupDragDrop();
+    setupKeyboardShortcuts();
 
     // ELEMENT REFERENCES
     const genName = document.getElementById('gen-name');
@@ -94,9 +295,54 @@ document.addEventListener('DOMContentLoaded', () => {
     const downloadPub = document.getElementById('download-pub');
     const downloadPriv = document.getElementById('download-priv');
 
+    // FORM VALIDATION SETUP
+    function setupFormValidation() {
+      // Name validation
+      genName.addEventListener('input', () => {
+        validateField(genName, 'name-validation', [
+          { test: (v) => v.length >= 2, message: 'Name must be at least 2 characters' },
+          { test: (v) => /^[a-zA-Z\s]+$/.test(v), message: 'Name can only contain letters and spaces' }
+        ]);
+      });
+
+      // Email validation
+      genEmail.addEventListener('input', () => {
+        validateField(genEmail, 'email-validation', [
+          { test: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), message: 'Please enter a valid email address' }
+        ]);
+      });
+
+      // Passphrase validation
+      genPass.addEventListener('input', () => {
+        validateField(genPass, 'passphrase-validation', [
+          { test: (v) => !v || v.length >= 8, message: 'Passphrase should be at least 8 characters if used' }
+        ]);
+      });
+
+      // Expiration validation
+      genExpire.addEventListener('input', () => {
+        validateField(genExpire, 'expire-validation', [
+          { test: (v) => !v || (+v >= 0 && +v <= 3650), message: 'Expiration should be between 0-3650 days' }
+        ]);
+      });
+    }
+
     // KEY GENERATION
     setupForm('form-keygen', async () => {
       const name  = genName.value, email = genEmail.value;
+      
+      // Validate required fields
+      const nameValid = validateField(genName, 'name-validation', [
+        { test: (v) => v.length >= 2, message: 'Name must be at least 2 characters' }
+      ]);
+      const emailValid = validateField(genEmail, 'email-validation', [
+        { test: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), message: 'Please enter a valid email address' }
+      ]);
+      
+      if (!nameValid || !emailValid) {
+        throw new Error('Please fix validation errors before generating keys');
+      }
+
       const opts  = { userIDs:[{name,email}], type:'ecc', curve:'curve25519' };
       if (!advOpts.classList.contains('adv-hidden')) {
         if (algoSel.value === 'rsa') {
@@ -112,8 +358,10 @@ document.addEventListener('DOMContentLoaded', () => {
       downloadPriv.classList.remove('hidden');
       downloadPub.onclick = () => downloadFile('public.asc', key.publicKey);
       downloadPriv.onclick = () => downloadFile('private.asc', key.privateKey);
-      showToast('Keypair generated', 'success');
     });
+
+    // Initialize form validation
+    setupFormValidation();
 
     // ENCRYPT
     const encryptMessage = document.getElementById('encrypt-message');
@@ -194,23 +442,85 @@ document.addEventListener('DOMContentLoaded', () => {
     // IMPORT
     const importKey = document.getElementById('import-key');
     const keyList = document.getElementById('key-list');
-    function updateKeyList() {
+    const keySearch = document.getElementById('key-search');
+    function updateKeyList(filter = '') {
       const keys = JSON.parse(localStorage.getItem('keys') || '[]');
-      keyList.innerHTML = '<h3>Imported Keys</h3>' + keys.map((k, i) => `<div><pre>${k.armored.slice(0, 100)}...</pre><button onclick="useKey(${i})">Use</button></div>`).join('');
+      const filtered = keys.filter((k, i) => k.armored.toLowerCase().includes(filter.toLowerCase()) || k.type.includes(filter.toLowerCase()));
+      keyList.innerHTML = '<h3>Imported Keys</h3>' + filtered.map((k, i) => {
+        const originalIndex = keys.indexOf(k);
+        return `<div class="key-item">
+          <div class="key-info">
+            <strong>${k.type.charAt(0).toUpperCase() + k.type.slice(1)} Key</strong>
+            <pre>${k.armored.slice(0, 150)}...</pre>
+          </div>
+          <div class="key-actions">
+            <button onclick="useKey(${originalIndex})" class="small-btn">📋 Use</button>
+            <button onclick="deleteKey(${originalIndex})" class="small-btn danger">🗑️ Delete</button>
+          </div>
+        </div>`;
+      }).join('');
     }
     window.useKey = (i) => {
       const keys = JSON.parse(localStorage.getItem('keys') || '[]');
       navigator.clipboard.writeText(keys[i].armored);
       showToast('Key copied to clipboard', 'info');
     };
+    window.exportKey = (i) => {
+      const keys = JSON.parse(localStorage.getItem('keys') || '[]');
+      const key = keys[i];
+      downloadFile(`${key.type}-key.asc`, key.armored);
+      showToast('Key exported successfully', 'success');
+    };
+    
+    window.deleteKey = (i) => {
+      if (confirm('Delete this key?')) {
+        let keys = JSON.parse(localStorage.getItem('keys') || '[]');
+        keys.splice(i, 1);
+        localStorage.setItem('keys', JSON.stringify(keys));
+        updateKeyList(keySearch.value);
+        showToast('Key deleted', 'info');
+      }
+    };
+
+    // OPERATION HISTORY
+    let operationHistory = JSON.parse(localStorage.getItem('operationHistory') || '[]');
+    
+    function addToHistory(operation, details) {
+      const historyItem = {
+        id: Date.now(),
+        operation,
+        details,
+        timestamp: new Date().toISOString()
+      };
+      operationHistory.unshift(historyItem);
+      operationHistory = operationHistory.slice(0, 10); // Keep last 10 operations
+      localStorage.setItem('operationHistory', JSON.stringify(operationHistory));
+      updateHistoryDisplay();
+    }
+
+    function updateHistoryDisplay() {
+      // This would be implemented if we add a history section to the UI
+    }
+
+    // ENHANCED ANIMATIONS
+    function animateSection(sectionId) {
+      const section = document.getElementById(sectionId);
+      if (section) {
+        section.classList.add('fade-in');
+        setTimeout(() => section.classList.remove('fade-in'), 300);
+      }
+    }
+    keySearch.addEventListener('input', () => updateKeyList(keySearch.value));
     updateKeyList();
     setupForm('form-import', async () => {
       const key = await openpgp.readKey({ armoredKey: importKey.value });
       let keys = JSON.parse(localStorage.getItem('keys') || '[]');
-      keys.push({ armored: importKey.value, type: key.keyPacket.tag === 6 ? 'public' : 'private' });
+      const keyType = key.keyPacket.tag === 6 ? 'public' : 'private';
+      keys.push({ armored: importKey.value, type: keyType });
       localStorage.setItem('keys', JSON.stringify(keys));
-      updateKeyList();
-      showToast('Key imported', 'success');
+      updateKeyList(keySearch.value);
+      addToHistory('import', `Imported ${keyType} key`);
+      importKey.value = '';
     });
 
   });

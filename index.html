@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CommonKey</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
   <!-- Try CDN first; onerror -> load local copy -->
   <script>
@@ -34,175 +35,415 @@
 
   <!-- Your application code -->
   <script src="app.js" defer></script>
-  <!-- Securenza styles -->
-  <link href="https://securenza.be/wp-content/plugins/elementor/assets/css/frontend.min.css" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- shadcn/ui styles -->
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    
+    :root {
+      --background: 0 0% 100%;
+      --foreground: 222.2 84% 4.9%;
+      --card: 0 0% 100%;
+      --card-foreground: 222.2 84% 4.9%;
+      --popover: 0 0% 100%;
+      --popover-foreground: 222.2 84% 4.9%;
+      --primary: 221.2 83.2% 53.3%;
+      --primary-foreground: 210 40% 98%;
+      --secondary: 210 40% 96%;
+      --secondary-foreground: 222.2 84% 4.9%;
+      --muted: 210 40% 96%;
+      --muted-foreground: 215.4 16.3% 46.9%;
+      --accent: 210 40% 96%;
+      --accent-foreground: 222.2 84% 4.9%;
+      --destructive: 0 84.2% 60.2%;
+      --destructive-foreground: 210 40% 98%;
+      --border: 214.3 31.8% 91.4%;
+      --input: 214.3 31.8% 91.4%;
+      --ring: 221.2 83.2% 53.3%;
+      --radius: 0.5rem;
+    }
+    
+    .dark {
+      --background: 222.2 84% 4.9%;
+      --foreground: 210 40% 98%;
+      --card: 222.2 84% 4.9%;
+      --card-foreground: 210 40% 98%;
+      --popover: 222.2 84% 4.9%;
+      --popover-foreground: 210 40% 98%;
+      --primary: 217.2 91.2% 59.8%;
+      --primary-foreground: 222.2 84% 4.9%;
+      --secondary: 217.2 32.6% 17.5%;
+      --secondary-foreground: 210 40% 98%;
+      --muted: 217.2 32.6% 17.5%;
+      --muted-foreground: 215 20.2% 65.1%;
+      --accent: 217.2 32.6% 17.5%;
+      --accent-foreground: 210 40% 98%;
+      --destructive: 0 62.8% 30.6%;
+      --destructive-foreground: 210 40% 98%;
+      --border: 217.2 32.6% 17.5%;
+      --input: 217.2 32.6% 17.5%;
+      --ring: 224.3 76.3% 94.1%;
+    }
+    
+    * {
+      border-color: hsl(var(--border));
+    }
+    
+    body {
+      background-color: hsl(var(--background));
+      color: hsl(var(--foreground));
+      font-family: 'Inter', sans-serif;
+    }
+  </style>
   <!-- Your styles -->
   <link href="style.css" rel="stylesheet">
 </head>
 <body data-theme="light">
 
-  <!-- Entropy Overlay -->
-  <div id="entropy-overlay">
-    <p>Move your mouse randomly to generate entropy (<span id="entropy-count">0</span>/100)</p>
+  <!-- Entropy Collection -->
+  <div id="entropy-overlay" class="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center">
+    <div class="card max-w-md mx-4">
+      <div class="card-header text-center">
+        <h3 class="card-title">Security Initialization</h3>
+        <p class="card-description">Move your mouse to generate cryptographic entropy</p>
+      </div>
+      <div class="card-content">
+        <div class="w-full bg-muted rounded-full h-2 mb-4">
+          <div id="entropy-progress" class="bg-primary h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p class="text-center text-sm text-muted-foreground">
+          Progress: <span id="entropy-count" class="font-medium">0</span>/100
+        </p>
+      </div>
+    </div>
   </div>
 
   <!-- Header / Nav -->
-  <header>
-    <div class="logo-title">
-      <img src="https://securenza.be/wp-content/uploads/2022/08/banner-300x67.png" alt="Securenza Logo">
-      <p class="subtag">Secure encryption solutions.</p>
+  <header class="flex items-center justify-between p-4 border-b bg-background">
+    <div class="flex flex-col items-start">
+      <img src="https://securenza.be/wp-content/uploads/2022/08/banner-300x67.png" alt="Securenza Logo" class="h-10 mb-1">
+      <p class="text-sm text-muted-foreground">Secure encryption solutions.</p>
     </div>
-    <button id="toggle-dark">Dark Mode</button>
-    <nav>
-      <a href="#keygen"   id="nav-keygen">Key Gen</a>
-      <a href="#encrypt"  id="nav-encrypt">Encrypt</a>
-      <a href="#decrypt"  id="nav-decrypt">Decrypt</a>
-      <a href="#sign"     id="nav-sign">Sign</a>
-      <a href="#verify"   id="nav-verify">Verify</a>
-      <a href="#revoke"   id="nav-revoke">Revoke</a>
-      <a href="#import"   id="nav-import">Keybox</a>
-      <a href="#about"    id="nav-about">About</a>
-    </nav>
+    <div class="flex items-center gap-3">
+      <button id="toggle-dark" class="btn btn-default">Dark Mode</button>
+      <button id="nav-toggle" class="btn btn-ghost md:hidden" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="sidebar">☰</button>
+    </div>
   </header>
 
-  <main>
+  <nav id="sidebar" class="bg-card border-r" role="navigation" aria-label="Main navigation">
+    <a href="#keygen"   id="nav-keygen" class="block px-4 py-2 text-sm font-medium rounded-md hover:bg-accent hover:text-accent-foreground">Key Gen</a>
+    <a href="#encrypt"  id="nav-encrypt" class="block px-4 py-2 text-sm font-medium rounded-md hover:bg-accent hover:text-accent-foreground">Encrypt</a>
+    <a href="#decrypt"  id="nav-decrypt" class="block px-4 py-2 text-sm font-medium rounded-md hover:bg-accent hover:text-accent-foreground">Decrypt</a>
+    <a href="#sign"     id="nav-sign" class="block px-4 py-2 text-sm font-medium rounded-md hover:bg-accent hover:text-accent-foreground">Sign</a>
+    <a href="#verify"   id="nav-verify" class="block px-4 py-2 text-sm font-medium rounded-md hover:bg-accent hover:text-accent-foreground">Verify</a>
+    <a href="#revoke"   id="nav-revoke" class="block px-4 py-2 text-sm font-medium rounded-md hover:bg-accent hover:text-accent-foreground">Revoke</a>
+    <a href="#import"   id="nav-import" class="block px-4 py-2 text-sm font-medium rounded-md hover:bg-accent hover:text-accent-foreground">Keybox</a>
+    <a href="#about"    id="nav-about" class="block px-4 py-2 text-sm font-medium rounded-md hover:bg-accent hover:text-accent-foreground">About</a>
+  </nav>
+  <div id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <main class="container mx-auto p-6 max-w-4xl">
     <!-- Key Generation -->
-    <section id="keygen">
-      <h2>Key Generation</h2>
-      <div class="info">Defaults: ECC Curve25519; no passphrase; no expiry.</div>
-      <button id="toggle-adv" class="toggle-adv">Show Advanced Options</button>
-      <form id="form-keygen">
-        <div id="adv-options" class="adv-hidden">
-          <div class="flex">
-            <label>Algorithm
-              <select id="gen-algo">
-                <option value="ecc">ECC</option>
-                <option value="rsa">RSA</option>
-              </select>
-            </label>
-            <label id="rsa-size-label" class="adv-hidden">
-              RSA Bits
-              <select id="gen-rsa-bits">
-                <option>2048</option>
-                <option>3072</option>
-                <option>4096</option>
-              </select>
-            </label>
+    <section id="keygen" class="card mb-6">
+      <div class="card-header">
+        <h2 class="card-title">Key Generation</h2>
+        <p class="card-description">Defaults: ECC Curve25519; no passphrase; no expiry.</p>
+      </div>
+      <div class="card-content space-y-4">
+        <button id="toggle-adv" class="btn btn-outline">Show Advanced Options</button>
+        <form id="form-keygen" class="space-y-4">
+          <div id="adv-options" class="adv-hidden space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="form-field">
+                <label class="label">Algorithm
+                  <span class="tooltip">
+                    <span class="kbd">?</span>
+                    <div class="tooltip-content">ECC is faster and more secure, RSA is more compatible</div>
+                  </span>
+                </label>
+                <select id="gen-algo" class="select">
+                  <option value="ecc">ECC</option>
+                  <option value="rsa">RSA</option>
+                </select>
+              </div>
+              <div class="form-field adv-hidden" id="rsa-size-label">
+                <label class="label">RSA Bits</label>
+                <select id="gen-rsa-bits" class="select">
+                  <option>2048</option>
+                  <option>3072</option>
+                  <option>4096</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="form-field">
+                <label class="label">Expiration (days)
+                  <span class="tooltip">
+                    <span class="kbd">?</span>
+                    <div class="tooltip-content">0 means no expiration. Recommended: 365-730 days</div>
+                  </span>
+                </label>
+                <input id="gen-expire" type="number" min="0" placeholder="0" class="input">
+                <div class="validation-message" id="expire-validation"></div>
+              </div>
+              <div class="form-field">
+                <label class="label">Passphrase
+                  <span class="tooltip">
+                    <span class="kbd">?</span>
+                    <div class="tooltip-content">Protects your private key. Use a strong passphrase!</div>
+                  </span>
+                </label>
+                <input id="gen-passphrase" type="password" placeholder="Optional" class="input" autocomplete="new-password">
+                <div class="validation-message" id="passphrase-validation"></div>
+              </div>
+            </div>
           </div>
-          <div class="flex">
-            <label>Expiration (days)<input id="gen-expire" type="number" min="0" placeholder="0"></label>
-            <label>Passphrase<input id="gen-passphrase" type="password" placeholder="Optional"></label>
+          <div class="form-field">
+            <label class="label">Name <span class="kbd">Ctrl+G</span></label>
+            <input id="gen-name" type="text" placeholder="Your Name" required class="input" autocomplete="name">
+            <div class="validation-message" id="name-validation"></div>
           </div>
+          <div class="form-field">
+            <label class="label">Email</label>
+            <input id="gen-email" type="email" placeholder="you@example.com" required class="input" autocomplete="email">
+            <div class="validation-message" id="email-validation"></div>
+          </div>
+          <button type="submit" class="btn btn-default w-full">Generate Keys</button>
+        </form>
+        <div class="output-container mt-4">
+          <pre id="output-keygen" class="bg-muted p-4 rounded-md text-sm min-h-[100px]"></pre>
+          <button class="copy-btn btn btn-sm btn-secondary" data-target="output-keygen" aria-label="Copy key output">Copy</button>
         </div>
-        <label>Name<input id="gen-name" type="text" placeholder="Your Name" required></label>
-        <label>Email<input id="gen-email" type="email" placeholder="you@example.com" required></label>
-        <button type="submit">Generate Keys</button>
-      </form>
-      <pre id="output-keygen"></pre>
-      <button id="download-priv" class="small-btn hidden">Download Private</button>
-      <button id="download-pub"  class="small-btn hidden">Download Public</button>
+        <div class="flex gap-2 mt-4">
+          <button id="download-priv" class="btn btn-sm btn-outline hidden">Download Private</button>
+          <button id="download-pub" class="btn btn-sm btn-outline hidden">Download Public</button>
+        </div>
+      </div>
     </section>
 
     <!-- Encrypt -->
-    <section id="encrypt">
-      <h2>Encrypt Message</h2>
-      <div class="info">Encrypt a message using a recipient's public key.</div>
-      <form id="form-encrypt">
-        <label>Message<textarea id="encrypt-message" placeholder="Enter message to encrypt" required></textarea></label>
-        <label>Recipient's Public Key<textarea id="encrypt-pubkey" placeholder="Paste public key here" required></textarea></label>
-        <button type="submit">Encrypt</button>
-      </form>
-      <pre id="output-encrypt"></pre>
-      <button id="download-encrypted" class="small-btn hidden">Download Encrypted</button>
+    <section id="encrypt" class="card mb-6">
+      <div class="card-header">
+        <h2 class="card-title">Encrypt Message</h2>
+        <p class="card-description">Encrypt a message using a recipient's public key.</p>
+      </div>
+      <div class="card-content space-y-4">
+        <form id="form-encrypt" class="space-y-4">
+          <div class="form-field">
+            <label class="label">Message <span class="kbd">Ctrl+E</span></label>
+            <textarea id="encrypt-message" placeholder="Enter message to encrypt" required class="textarea"></textarea>
+            <div class="validation-message" id="encrypt-message-validation"></div>
+          </div>
+          <div class="form-field">
+            <label class="label">Recipient's Public Key
+              <span class="tooltip">
+                <span class="kbd">?</span>
+                <div class="tooltip-content">Paste the recipient's PGP public key here</div>
+              </span>
+            </label>
+            <div class="drop-zone" data-target="encrypt-pubkey">
+              <textarea id="encrypt-pubkey" placeholder="Paste public key here or drag & drop key file" required class="textarea"></textarea>
+              <div class="drop-zone-text">Or drag & drop a key file here</div>
+            </div>
+            <div class="validation-message" id="encrypt-pubkey-validation"></div>
+          </div>
+          <button type="submit" class="btn btn-default w-full">Encrypt</button>
+        </form>
+        <div class="output-container mt-4">
+          <pre id="output-encrypt" class="bg-muted p-4 rounded-md text-sm min-h-[100px]"></pre>
+          <button class="copy-btn btn btn-sm btn-secondary" data-target="output-encrypt" aria-label="Copy encrypted output">Copy</button>
+        </div>
+        <button id="download-encrypted" class="btn btn-sm btn-outline hidden mt-2">Download Encrypted</button>
+      </div>
     </section>
 
     <!-- Decrypt -->
-    <section id="decrypt">
-      <h2>Decrypt Message</h2>
-      <div class="info">Decrypt a message using your private key.</div>
-      <form id="form-decrypt">
-        <label>Encrypted Message<textarea id="decrypt-message" placeholder="Paste encrypted message here" required></textarea></label>
-        <label>Your Private Key<textarea id="decrypt-privkey" placeholder="Paste private key here" required></textarea></label>
-        <label>Passphrase (if set)<input id="decrypt-passphrase" type="password" placeholder="Optional"></label>
-        <button type="submit">Decrypt</button>
-      </form>
-      <pre id="output-decrypt"></pre>
+    <section id="decrypt" class="card mb-6">
+      <div class="card-header">
+        <h2 class="card-title">Decrypt Message</h2>
+        <p class="card-description">Decrypt a message using your private key.</p>
+      </div>
+      <div class="card-content space-y-4">
+        <form id="form-decrypt" class="space-y-4">
+          <div class="form-field">
+            <label class="label">Encrypted Message <span class="kbd">Ctrl+D</span></label>
+            <div class="drop-zone" data-target="decrypt-message">
+              <textarea id="decrypt-message" placeholder="Paste encrypted message here or drag & drop file" required class="textarea"></textarea>
+              <div class="drop-zone-text">Or drag & drop an encrypted file here</div>
+            </div>
+            <div class="validation-message" id="decrypt-message-validation"></div>
+          </div>
+          <div class="form-field">
+            <label class="label">Your Private Key</label>
+            <div class="drop-zone" data-target="decrypt-privkey">
+              <textarea id="decrypt-privkey" placeholder="Paste private key here or drag & drop key file" required class="textarea"></textarea>
+              <div class="drop-zone-text">Or drag & drop your private key file here</div>
+            </div>
+            <div class="validation-message" id="decrypt-privkey-validation"></div>
+          </div>
+          <div class="form-field">
+            <label class="label">Passphrase (if set)</label>
+            <input id="decrypt-passphrase" type="password" placeholder="Optional" class="input" autocomplete="current-password">
+          </div>
+          <button type="submit" class="btn btn-default w-full">Decrypt</button>
+        </form>
+        <div class="output-container mt-4">
+          <pre id="output-decrypt" class="bg-muted p-4 rounded-md text-sm min-h-[100px]"></pre>
+          <button class="copy-btn btn btn-sm btn-secondary" data-target="output-decrypt" aria-label="Copy decrypted output">Copy</button>
+        </div>
+      </div>
     </section>
 
     <!-- Sign -->
-    <section id="sign">
-      <h2>Sign Message</h2>
-      <div class="info">Sign a message with your private key to prove authenticity.</div>
-      <form id="form-sign">
-        <label>Message<textarea id="sign-message" placeholder="Enter message to sign" required></textarea></label>
-        <label>Your Private Key<textarea id="sign-privkey" placeholder="Paste private key here" required></textarea></label>
-        <label>Passphrase (if set)<input id="sign-passphrase" type="password" placeholder="Optional"></label>
-        <button type="submit">Sign</button>
-      </form>
-      <pre id="output-sign"></pre>
-      <button id="download-signature" class="small-btn hidden">Download Signature</button>
+    <section id="sign" class="card mb-6">
+      <div class="card-header">
+        <h2 class="card-title">Sign Message</h2>
+        <p class="card-description">Sign a message with your private key to prove authenticity.</p>
+      </div>
+      <div class="card-content space-y-4">
+        <form id="form-sign" class="space-y-4">
+          <div class="form-field">
+            <label class="label">Message <span class="kbd">Ctrl+S</span></label>
+            <textarea id="sign-message" placeholder="Enter message to sign" required class="textarea"></textarea>
+            <div class="validation-message" id="sign-message-validation"></div>
+          </div>
+          <div class="form-field">
+            <label class="label">Your Private Key</label>
+            <div class="drop-zone" data-target="sign-privkey">
+              <textarea id="sign-privkey" placeholder="Paste private key here or drag & drop key file" required class="textarea"></textarea>
+              <div class="drop-zone-text">Or drag & drop your private key file here</div>
+            </div>
+            <div class="validation-message" id="sign-privkey-validation"></div>
+          </div>
+          <div class="form-field">
+            <label class="label">Passphrase (if set)</label>
+            <input id="sign-passphrase" type="password" placeholder="Optional" class="input" autocomplete="current-password">
+          </div>
+          <button type="submit" class="btn btn-default w-full">Sign</button>
+        </form>
+        <div class="output-container mt-4">
+          <pre id="output-sign" class="bg-muted p-4 rounded-md text-sm min-h-[100px]"></pre>
+          <button class="copy-btn btn btn-sm btn-secondary" data-target="output-sign" aria-label="Copy signature output">Copy</button>
+        </div>
+        <button id="download-signature" class="btn btn-sm btn-outline hidden mt-2">Download Signature</button>
+      </div>
     </section>
 
     <!-- Verify -->
-    <section id="verify">
-      <h2>Verify Signature</h2>
-      <div class="info">Verify a signed message using the signer's public key.</div>
-      <form id="form-verify">
-        <label>Signed Message<textarea id="verify-message" placeholder="Paste signed message here" required></textarea></label>
-        <label>Signer's Public Key<textarea id="verify-pubkey" placeholder="Paste public key here" required></textarea></label>
-        <button type="submit">Verify</button>
-      </form>
-      <pre id="output-verify"></pre>
+    <section id="verify" class="card mb-6">
+      <div class="card-header">
+        <h2 class="card-title">Verify Signature</h2>
+        <p class="card-description">Verify a signed message using the signer's public key.</p>
+      </div>
+      <div class="card-content space-y-4">
+        <form id="form-verify" class="space-y-4">
+          <div class="form-field">
+            <label class="label">Signed Message <span class="kbd">Ctrl+V</span></label>
+            <div class="drop-zone" data-target="verify-message">
+              <textarea id="verify-message" placeholder="Paste signed message here or drag & drop file" required class="textarea"></textarea>
+              <div class="drop-zone-text">Or drag & drop a signed message file here</div>
+            </div>
+            <div class="validation-message" id="verify-message-validation"></div>
+          </div>
+          <div class="form-field">
+            <label class="label">Signer's Public Key</label>
+            <div class="drop-zone" data-target="verify-pubkey">
+              <textarea id="verify-pubkey" placeholder="Paste public key here or drag & drop key file" required class="textarea"></textarea>
+              <div class="drop-zone-text">Or drag & drop the signer's public key file here</div>
+            </div>
+            <div class="validation-message" id="verify-pubkey-validation"></div>
+          </div>
+          <button type="submit" class="btn btn-default w-full">Verify</button>
+        </form>
+        <div class="output-container mt-4">
+          <pre id="output-verify" class="bg-muted p-4 rounded-md text-sm min-h-[100px]"></pre>
+          <button class="copy-btn btn btn-sm btn-secondary" data-target="output-verify" aria-label="Copy verification output">Copy</button>
+        </div>
+      </div>
     </section>
 
     <!-- Revoke -->
-    <section id="revoke">
-      <h2>Revoke Key</h2>
-      <div class="info">Generate a revocation certificate for your key.</div>
-      <form id="form-revoke">
-        <label>Your Private Key<textarea id="revoke-privkey" placeholder="Paste private key here" required></textarea></label>
-        <label>Passphrase (if set)<input id="revoke-passphrase" type="password" placeholder="Optional"></label>
-        <label>Reason<select id="revoke-reason">
-          <option value="0">No reason specified</option>
-          <option value="1">Key is superseded</option>
-          <option value="2">Key is compromised</option>
-          <option value="3">Key is retired</option>
-        </select></label>
-        <label>Description<textarea id="revoke-description" placeholder="Optional description"></textarea></label>
-        <button type="submit">Generate Revocation</button>
-      </form>
-      <pre id="output-revoke"></pre>
-      <button id="download-revocation" class="small-btn hidden">Download Revocation</button>
+    <section id="revoke" class="card mb-6">
+      <div class="card-header">
+        <h2 class="card-title">Revoke Key</h2>
+        <p class="card-description">Generate a revocation certificate for your key.</p>
+      </div>
+      <div class="card-content space-y-4">
+        <form id="form-revoke" class="space-y-4">
+          <div class="form-field">
+            <label class="label">Your Private Key</label>
+            <textarea id="revoke-privkey" placeholder="Paste private key here" required class="textarea"></textarea>
+          </div>
+          <div class="form-field">
+            <label class="label">Passphrase (if set)</label>
+            <input id="revoke-passphrase" type="password" placeholder="Optional" class="input" autocomplete="current-password">
+          </div>
+          <div class="form-field">
+            <label class="label">Reason</label>
+            <select id="revoke-reason" class="select">
+              <option value="0">No reason specified</option>
+              <option value="1">Key is superseded</option>
+              <option value="2">Key is compromised</option>
+              <option value="3">Key is retired</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="label">Description</label>
+            <textarea id="revoke-description" placeholder="Optional description" class="textarea"></textarea>
+          </div>
+          <button type="submit" class="btn btn-default w-full">Generate Revocation</button>
+        </form>
+        <div class="output-container mt-4">
+          <pre id="output-revoke" class="bg-muted p-4 rounded-md text-sm min-h-[100px]"></pre>
+          <button class="copy-btn btn btn-sm btn-secondary" data-target="output-revoke" aria-label="Copy revocation output">Copy</button>
+        </div>
+        <button id="download-revocation" class="btn btn-sm btn-outline hidden mt-2">Download Revocation</button>
+      </div>
     </section>
 
     <!-- Keybox -->
-    <section id="import">
-      <h2>Keybox</h2>
-      <div class="info">Import and manage PGP keys.</div>
-      <form id="form-import">
-        <label>Key Data<textarea id="import-key" placeholder="Paste key (public or private) here" required></textarea></label>
-        <button type="submit">Import Key</button>
-      </form>
-      <div id="key-list"></div>
+    <section id="import" class="card mb-6">
+      <div class="card-header">
+        <h2 class="card-title">Keybox</h2>
+        <p class="card-description">Import and manage PGP keys.</p>
+      </div>
+      <div class="card-content space-y-4">
+        <form id="form-import" class="space-y-4">
+          <div class="form-field">
+            <label class="label">Key Data</label>
+            <textarea id="import-key" placeholder="Paste key (public or private) here" required class="textarea"></textarea>
+          </div>
+          <button type="submit" class="btn btn-default w-full">Import Key</button>
+        </form>
+        <input id="key-search" type="text" placeholder="Search keys..." class="input mt-4">
+        <div id="key-list"></div>
+      </div>
     </section>
 
     <!-- About -->
-    <section id="about">
-      <h2>About CommonKey</h2>
-      <p>CommonKey is a client-side PGP encryption tool built with OpenPGP.js. All operations happen in your browser for maximum privacy.</p>
-      <p>Features:</p>
-      <ul>
-        <li>Generate ECC or RSA keypairs</li>
-        <li>Encrypt/decrypt messages</li>
-        <li>Sign and verify messages</li>
-        <li>Revoke keys</li>
-        <li>Import and manage keys</li>
-      </ul>
-      <p>Built with ❤️ using OpenPGP.js and JSZip.</p>
+    <section id="about" class="card mb-6">
+      <div class="card-header">
+        <h2 class="card-title">About CommonKey</h2>
+        <p class="card-description">A client-side PGP encryption tool built with OpenPGP.js</p>
+      </div>
+      <div class="card-content">
+        <p class="mb-4">CommonKey is a client-side PGP encryption tool built with OpenPGP.js. All operations happen in your browser for maximum privacy.</p>
+        <div>
+          <h3 class="font-semibold mb-2">Features:</h3>
+          <ul class="list-disc list-inside space-y-1 text-sm text-muted-foreground">
+            <li>Generate ECC or RSA keypairs</li>
+            <li>Encrypt/decrypt messages</li>
+            <li>Sign and verify messages</li>
+            <li>Revoke keys</li>
+            <li>Import and manage keys</li>
+          </ul>
+        </div>
+      </div>
     </section>
 
   </main>
 
-  <footer>Built with ❤️ & OpenPGP.js • Powered by CommonKey</footer>
+  <footer>Built with ❤️ & OpenPGP.js • Powered by Securenza</footer>
 </body>
 </html>
