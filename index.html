@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CommonKey</title>
+
+  <!-- Try CDN first; onerror -> load local copy -->
+  <script>
+    function loadLocal(src) {
+      const s = document.createElement('script');
+      s.src = src;
+      document.head.appendChild(s);
+    }
+  </script>
+
+  <!-- OpenPGP.js from CDN, fallback to libs/openpgp.min.js -->
+  <script
+    src="https://unpkg.com/openpgp@5.8.0/dist/openpgp.min.js"
+    integrity="sha384-/47KgLgqtFhII2Tb90sG8TClWrBZCmYaJcm7tl1ApJ2i/0kDEVJ5BTqxc3H21mMX"
+    crossorigin="anonymous"
+    defer
+    onerror="loadLocal('libs/openpgp.min.js')">
+  </script>
+
+  <!-- JSZip from CDN, fallback to libs/jszip.min.js -->
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.7.1/jszip.min.js"
+    integrity="sha384-wj2H3JPCraDV2eZ/vqVPAvEIkFv7WCZAac4WV7Gt/hfpso4sCcOuARI3O2rRqFV0"
+    crossorigin="anonymous"
+    defer
+    onerror="loadLocal('libs/jszip.min.js')">
+  </script>
+
+  <!-- Your application code -->
+  <script src="app.js" defer></script>
+  <!-- Your styles -->
+  <link href="style.css" rel="stylesheet">
+</head>
+<body data-theme="light">
+
+  <!-- Entropy Overlay -->
+  <div id="entropy-overlay">
+    <p>Move your mouse randomly to generate entropy (<span id="entropy-count">0</span>/100)</p>
+  </div>
+
+  <!-- Header / Nav -->
+  <header>
+    <div class="logo-title">
+      <img src="assets/logo.svg" alt="CommonKey Logo">
+      <div class="titles">
+        <h1>CommonKey</h1>
+        <p class="subtag">Shared ethos, personal encryption.</p>
+      </div>
+    </div>
+    <button id="toggle-dark">Dark Mode</button>
+    <nav>
+      <a href="#keygen"   id="nav-keygen">Key Gen</a>
+      <a href="#encrypt"  id="nav-encrypt">Encrypt</a>
+      <a href="#decrypt"  id="nav-decrypt">Decrypt</a>
+      <a href="#sign"     id="nav-sign">Sign</a>
+      <a href="#verify"   id="nav-verify">Verify</a>
+      <a href="#revoke"   id="nav-revoke">Revoke</a>
+      <a href="#import"   id="nav-import">Keybox</a>
+      <a href="#about"    id="nav-about">About</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Key Generation -->
+    <section id="keygen">
+      <h2>Key Generation</h2>
+      <div class="info">Defaults: ECC Curve25519; no passphrase; no expiry.</div>
+      <button id="toggle-adv" class="toggle-adv">Show Advanced Options</button>
+      <form id="form-keygen">
+        <div id="adv-options" class="adv-hidden">
+          <div class="flex">
+            <label>Algorithm
+              <select id="gen-algo">
+                <option value="ecc">ECC</option>
+                <option value="rsa">RSA</option>
+              </select>
+            </label>
+            <label id="rsa-size-label" class="adv-hidden">
+              RSA Bits
+              <select id="gen-rsa-bits">
+                <option>2048</option>
+                <option>3072</option>
+                <option>4096</option>
+              </select>
+            </label>
+          </div>
+          <div class="flex">
+            <label>Expiration (days)<input id="gen-expire" type="number" min="0" placeholder="0"></label>
+            <label>Passphrase<input id="gen-passphrase" type="password" placeholder="Optional"></label>
+          </div>
+        </div>
+        <label>Name<input id="gen-name" type="text" placeholder="Your Name" required></label>
+        <label>Email<input id="gen-email" type="email" placeholder="you@example.com" required></label>
+        <button type="submit">Generate Keys</button>
+      </form>
+      <pre id="output-keygen"></pre>
+      <button id="download-priv" class="small-btn hidden">Download Private</button>
+      <button id="download-pub"  class="small-btn hidden">Download Public</button>
+    </section>
+
+    <!-- Encrypt -->
+    <section id="encrypt">
+      <h2>Encrypt Message</h2>
+      <div class="info">Encrypt a message using a recipient's public key.</div>
+      <form id="form-encrypt">
+        <label>Message<textarea id="encrypt-message" placeholder="Enter message to encrypt" required></textarea></label>
+        <label>Recipient's Public Key<textarea id="encrypt-pubkey" placeholder="Paste public key here" required></textarea></label>
+        <button type="submit">Encrypt</button>
+      </form>
+      <pre id="output-encrypt"></pre>
+      <button id="download-encrypted" class="small-btn hidden">Download Encrypted</button>
+    </section>
+
+    <!-- Decrypt -->
+    <section id="decrypt">
+      <h2>Decrypt Message</h2>
+      <div class="info">Decrypt a message using your private key.</div>
+      <form id="form-decrypt">
+        <label>Encrypted Message<textarea id="decrypt-message" placeholder="Paste encrypted message here" required></textarea></label>
+        <label>Your Private Key<textarea id="decrypt-privkey" placeholder="Paste private key here" required></textarea></label>
+        <label>Passphrase (if set)<input id="decrypt-passphrase" type="password" placeholder="Optional"></label>
+        <button type="submit">Decrypt</button>
+      </form>
+      <pre id="output-decrypt"></pre>
+    </section>
+
+    <!-- Sign -->
+    <section id="sign">
+      <h2>Sign Message</h2>
+      <div class="info">Sign a message with your private key to prove authenticity.</div>
+      <form id="form-sign">
+        <label>Message<textarea id="sign-message" placeholder="Enter message to sign" required></textarea></label>
+        <label>Your Private Key<textarea id="sign-privkey" placeholder="Paste private key here" required></textarea></label>
+        <label>Passphrase (if set)<input id="sign-passphrase" type="password" placeholder="Optional"></label>
+        <button type="submit">Sign</button>
+      </form>
+      <pre id="output-sign"></pre>
+      <button id="download-signature" class="small-btn hidden">Download Signature</button>
+    </section>
+
+    <!-- Verify -->
+    <section id="verify">
+      <h2>Verify Signature</h2>
+      <div class="info">Verify a signed message using the signer's public key.</div>
+      <form id="form-verify">
+        <label>Signed Message<textarea id="verify-message" placeholder="Paste signed message here" required></textarea></label>
+        <label>Signer's Public Key<textarea id="verify-pubkey" placeholder="Paste public key here" required></textarea></label>
+        <button type="submit">Verify</button>
+      </form>
+      <pre id="output-verify"></pre>
+    </section>
+
+    <!-- Revoke -->
+    <section id="revoke">
+      <h2>Revoke Key</h2>
+      <div class="info">Generate a revocation certificate for your key.</div>
+      <form id="form-revoke">
+        <label>Your Private Key<textarea id="revoke-privkey" placeholder="Paste private key here" required></textarea></label>
+        <label>Passphrase (if set)<input id="revoke-passphrase" type="password" placeholder="Optional"></label>
+        <label>Reason<select id="revoke-reason">
+          <option value="0">No reason specified</option>
+          <option value="1">Key is superseded</option>
+          <option value="2">Key is compromised</option>
+          <option value="3">Key is retired</option>
+        </select></label>
+        <label>Description<textarea id="revoke-description" placeholder="Optional description"></textarea></label>
+        <button type="submit">Generate Revocation</button>
+      </form>
+      <pre id="output-revoke"></pre>
+      <button id="download-revocation" class="small-btn hidden">Download Revocation</button>
+    </section>
+
+    <!-- Keybox -->
+    <section id="import">
+      <h2>Keybox</h2>
+      <div class="info">Import and manage PGP keys.</div>
+      <form id="form-import">
+        <label>Key Data<textarea id="import-key" placeholder="Paste key (public or private) here" required></textarea></label>
+        <button type="submit">Import Key</button>
+      </form>
+      <div id="key-list"></div>
+    </section>
+
+    <!-- About -->
+    <section id="about">
+      <h2>About CommonKey</h2>
+      <p>CommonKey is a client-side PGP encryption tool built with OpenPGP.js. All operations happen in your browser for maximum privacy.</p>
+      <p>Features:</p>
+      <ul>
+        <li>Generate ECC or RSA keypairs</li>
+        <li>Encrypt/decrypt messages</li>
+        <li>Sign and verify messages</li>
+        <li>Revoke keys</li>
+        <li>Import and manage keys</li>
+      </ul>
+      <p>Built with ❤️ using OpenPGP.js and JSZip.</p>
+    </section>
+
+  </main>
+
+  <footer>Built with ❤️ & OpenPGP.js • Powered by CommonKey</footer>
+</body>
+</html>
