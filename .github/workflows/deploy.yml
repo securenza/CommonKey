@@ -1,36 +1,61 @@
-name: Deploy to GitHub Pages
+name: Deploy static site to GitHub Pages
 
 on:
-  # Trigger the workflow on push to the main branch
   push:
-    branches: [ main ]
-  # Also allow manual triggering
+    branches: [ "main" ]   # change if your default branch differs
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+# Baseline permissions; deploy job gets the extra perms it needs.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
 concurrency:
   group: "pages"
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
+  build:
+    name: Collect static files
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Avoid Jekyll processing on GitHub Pages (good safety default)
+      - name: Add .nojekyll
+        run: touch .nojekyll
+
+      # Optional: ensure an index exists (fail fast if not)
+      - name: Verify index.html
+        run: |
+          test -f index.html || (echo "index.html not found at repo root" && exit 1)
+
+      # Optional: SPA fallback (copies index.html to 404.html).
+      # Remove this step if you don't want SPA-style routing.
+      - name: Create SPA 404 fallback
+        run: cp -f index.html 404.html
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          # Your site is at the repo root
+          path: "."
+
   deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
-
-      - name: Deploy to GitHub Pages
+      - name: Deploy
         id: deployment
-        uses: actions/pages@v1
-        with:
-          publish_dir: '.'
+        uses: actions/deploy-pages@v4
