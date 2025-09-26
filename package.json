@@ -17,6 +17,7 @@
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
-    "cypress": "^15.3.0"
+    "cypress": "^15.3.0",
+    "wait-on": "^7.0.0"
   }
 }
