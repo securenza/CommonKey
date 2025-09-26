@@ -4,5 +4,6 @@ module.exports = defineConfig({
   e2e: {
     baseUrl: 'http://localhost:8000',
     specPattern: 'cypress/e2e/**/*.spec.js',
+    supportFile: 'cypress/support/e2e.js',
   },
 })
