@@ -16,7 +16,7 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - name: Start server
-        run: npm install -g http-server && http-server . -p 8000 &
+        run: npx http-server ./ -p 8000 --silent &
       - name: Wait for server
         run: npx wait-on http://localhost:8000 --timeout 60s
       - uses: cypress-io/github-action@v4
