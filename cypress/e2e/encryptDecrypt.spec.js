@@ -4,6 +4,7 @@ describe('Encryption & Decryption Flow', () => {
   it('encrypts and then decrypts a message end-to-end', () => {
     // Generate a key pair first
     cy.visit('/');
+    cy.get('#nav-keygen').click();
     cy.get('#gen-name').type('E2E User');
     cy.get('#gen-email').type('e2e@example.com');
     cy.get('#form-keygen button[type="submit"]').click();
@@ -14,6 +15,7 @@ describe('Encryption & Decryption Flow', () => {
         const [publicKey, privateKey] = keyText.split('\n\n');
 
         // Encrypt a message
+        cy.get('#nav-encrypt').click();
         cy.get('#encrypt-message').type('Hello Cypress');
         cy.get('#encrypt-pubkey').type(publicKey);
         cy.get('#form-encrypt button[type="submit"]').click();
@@ -23,6 +25,7 @@ describe('Encryption & Decryption Flow', () => {
           .then((encrypted) => {
 
             // Decrypt the message
+            cy.get('#nav-decrypt').click();
             cy.get('#decrypt-message').clear().type(encrypted);
             cy.get('#decrypt-privkey').type(privateKey);
             cy.get('#form-decrypt button[type="submit"]').click();

@@ -4,6 +4,7 @@ describe('Import & Manage Keys Flow', () => {
   it('imports a key, searches it, and deletes it', () => {
     // Generate a key pair to import
     cy.visit('/');
+    cy.get('#nav-keygen').click();
     cy.get('#gen-name').type('ImportUser');
     cy.get('#gen-email').type('import@example.com');
     cy.get('#form-keygen button[type="submit"]').click();
@@ -18,7 +19,7 @@ describe('Import & Manage Keys Flow', () => {
         // Import public key
         cy.get('#import-key').type(publicKey);
         cy.get('#form-import button[type="submit"]').click();
-        cy.get('.toast').should('contain', 'Imported public key');
+        cy.get('.toast').should('contain', 'import completed successfully');
 
         // Search for the imported key
         cy.get('#key-search').type('public');

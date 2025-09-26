@@ -3,6 +3,7 @@
 describe('Key Generation Flow', () => {
   it('generates a key pair and verifies download buttons', () => {
     cy.visit('/');
+    cy.get('#nav-keygen').click();
     cy.get('#gen-name').type('Test User');
     cy.get('#gen-email').type('test@example.com');
     cy.get('#form-keygen button[type="submit"]').click();

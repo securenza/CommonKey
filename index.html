@@ -423,27 +423,95 @@
 
     <!-- About -->
     <section id="about" class="card mb-6">
-      <div class="card-header">
-        <h2 class="card-title">About CommonKey</h2>
-        <p class="card-description">A client-side PGP encryption tool built with OpenPGP.js</p>
+  <div class="card-header">
+    <h2 class="card-title">About CommonKey</h2>
+    <p class="card-description">A private, client‑side PGP toolkit for generating keys, encrypting/decrypting messages, and signing/verifying data—right in your browser.</p>
+  </div>
+  <div class="card-content space-y-6">
+    <div class="space-y-2">
+      <h3 class="text-lg font-semibold">What is CommonKey?</h3>
+      <p>
+        CommonKey is a lightweight web app for everyday PGP tasks. It focuses on simplicity, privacy, and portability—no accounts, no servers, and no tracking.
+      </p>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-lg font-semibold">How it works</h3>
+      <ul class="list-disc pl-6 space-y-1">
+        <li>All cryptographic operations happen locally in your browser.</li>
+        <li>An entropy overlay collects randomness from mouse movement during initialization.</li>
+        <li>Imported keys are stored only in your browser’s local storage (if you choose to save them).</li>
+        <li>No data is transmitted to any server; passphrases are never stored.</li>
+      </ul>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="space-y-2">
+        <h3 class="text-lg font-semibold">Quick tips</h3>
+        <ul class="list-disc pl-6 space-y-1">
+          <li>Use the sidebar to switch between Key Gen, Encrypt, Decrypt, Sign, Verify, Revoke, and Keybox.</li>
+          <li>Keyboard shortcuts:
+            <span class="kbd">Ctrl+G</span> Key Gen,
+            <span class="kbd">Ctrl+E</span> Encrypt,
+            <span class="kbd">Ctrl+D</span> Decrypt,
+            <span class="kbd">Ctrl+S</span> Sign,
+            <span class="kbd">Ctrl+V</span> Verify.
+          </li>
+          <li>Drag and drop supported: drop files into highlighted areas to auto-fill text.</li>
+          <li>Dark/Light mode toggle is available in the header.</li>
+        </ul>
       </div>
-      <div class="card-content">
-        <p class="mb-4">CommonKey is a client-side PGP encryption tool built with OpenPGP.js. All operations happen in your browser for maximum privacy.</p>
-        <div>
-          <h3 class="font-semibold mb-2">Features:</h3>
-          <ul class="list-disc list-inside space-y-1 text-sm text-muted-foreground">
-            <li>Generate ECC or RSA keypairs</li>
-            <li>Encrypt/decrypt messages</li>
-            <li>Sign and verify messages</li>
-            <li>Revoke keys</li>
-            <li>Import and manage keys</li>
-          </ul>
-        </div>
-        <div class="mt-4">
-          <a href="https://github.com/Securenza/CommonKey/releases/latest/download/commonkey-release.zip" class="btn btn-primary" target="_blank" rel="noopener">Download Latest Release (ZIP)</a>
-        </div>
+      <div class="space-y-2">
+        <h3 class="text-lg font-semibold">Security notes</h3>
+        <ul class="list-disc pl-6 space-y-1">
+          <li>Use strong passphrases for private keys whenever possible.</li>
+          <li>Keep your private key and revocation certificate safe and backed up.</li>
+          <li>Verify public keys (fingerprints) out of band before trusting them.</li>
+          <li>Browser environment: extensions or compromised devices can affect security—use trusted environments.</li>
+        </ul>
       </div>
-    </section>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-lg font-semibold">Privacy</h3>
+      <p>
+        CommonKey does not send your data anywhere. There are no analytics, tracking, or cookies. Everything you do remains on your device.
+      </p>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-lg font-semibold">Accessibility</h3>
+      <ul class="list-disc pl-6 space-y-1">
+        <li>Keyboard navigation: forms and main actions are reachable via standard tabbing.</li>
+        <li>ARIA labels and live regions are used for toasts and interactive elements.</li>
+        <li>Dark mode and high-contrast friendly design tokens are available.</li>
+      </ul>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-lg font-semibold">Acknowledgements</h3>
+      <ul class="list-disc pl-6 space-y-1">
+        <li>OpenPGP.js for the cryptographic engine.</li>
+        <li>Securenza for support and inspiration.</li>
+      </ul>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-lg font-semibold">License & Contributions</h3>
+      <p>
+        CommonKey is open source under the MIT License. Contributions are welcome—bug reports, improvements, and documentation updates help everyone.
+      </p>
+    </div>
+  </div>
+  <div class="card-footer">
+    <div class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+      <span class="badge badge-outline">Client-side</span>
+      <span class="badge badge-outline">No telemetry</span>
+      <span class="badge badge-outline">Dark/Light</span>
+      <span class="badge badge-outline">Offline-friendly</span>
+    </div>
+  </div>
+</section>
 
   </main>
 

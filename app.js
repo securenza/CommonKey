@@ -353,7 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (genPass.value) opts.passphrase = genPass.value;
       }
       const key = await openpgp.generateKey(opts);
-      outputKeygen.textContent = key.publicKey + '\n' + key.privateKey;
+      outputKeygen.textContent = key.publicKey + '\n\n' + key.privateKey;
       downloadPub.classList.remove('hidden');
       downloadPriv.classList.remove('hidden');
       downloadPub.onclick = () => downloadFile('public.asc', key.publicKey);

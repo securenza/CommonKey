@@ -89,15 +89,6 @@ This project includes a GitHub Actions workflow for automatic deployment to GitH
 2. It automatically triggers on pushes to the `main` branch
 3. It can also be manually triggered through the GitHub Actions interface
 
-To enable GitHub Pages deployment:
-
-1. Go to your repository settings
-2. Navigate to "Pages" in the sidebar
-3. Under "Source", select "GitHub Actions"
-4. The site will automatically deploy on the next push to the main branch
-
-The deployed site will be available at `https://<username>.github.io/<repository-name>/`
-
 ## Privacy
 
 CommonKey is designed with privacy in mind:
