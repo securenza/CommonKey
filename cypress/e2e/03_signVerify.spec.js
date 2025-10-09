@@ -2,7 +2,7 @@
 
 describe('Sign & Verify Flow', () => {
   it('signs a message and then verifies the signature', () => {
-    cy.visit('/');
+    cy.visit('/?simulateEntropy=1');
     cy.get('#nav-keygen').click();
     // Generate a key pair
     cy.get('#gen-name').type('Signer User');

@@ -3,7 +3,7 @@
 describe('Encryption & Decryption Flow', () => {
   it('encrypts and then decrypts a message end-to-end', () => {
     // Generate a key pair first
-    cy.visit('/');
+    cy.visit('/?simulateEntropy=1');
     cy.get('#nav-keygen').click();
     cy.get('#gen-name').type('E2E User');
     cy.get('#gen-email').type('e2e@example.com');

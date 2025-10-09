@@ -3,7 +3,7 @@
 describe('Import & Manage Keys Flow', () => {
   it('imports a key, searches it, and deletes it', () => {
     // Generate a key pair to import
-    cy.visit('/');
+    cy.visit('/?simulateEntropy=1');
     cy.get('#nav-keygen').click();
     cy.get('#gen-name').type('ImportUser');
     cy.get('#gen-email').type('import@example.com');
