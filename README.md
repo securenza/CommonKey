@@ -41,11 +41,23 @@ CommonKey is a client-side PGP encryption tool built with OpenPGP.js. All operat
 
 ### Keyboard Shortcuts
 
-- `Ctrl+G`: Navigate to Key Generation
-- `Ctrl+E`: Navigate to Encrypt
-- `Ctrl+D`: Navigate to Decrypt
-- `Ctrl+S`: Navigate to Sign
-- `Ctrl+V`: Navigate to Verify
+- `Ctrl+G` / `Cmd+G`: Navigate to Key Generation
+- `Ctrl+E` / `Cmd+E`: Navigate to Encrypt
+- `Ctrl+D` / `Cmd+D`: Navigate to Decrypt
+- `Ctrl+S` / `Cmd+S`: Navigate to Sign
+- `Ctrl+Shift+Y` / `Cmd+Shift+Y`: Navigate to Verify
+
+Note: Paste (`Ctrl`/`Cmd`+`V`) is never intercepted. Shortcuts are ignored while typing in inputs, textareas, or contenteditable elements.
+
+## Offline Archive
+
+- Download the complete offline bundle: `assets/commonkey-offline.zip`
+- Extract and open `index.html` locally. The app works offline after extraction.
+
+## Testing
+
+- Entropy overlay: add `?simulateEntropy=1` to the URL to auto-complete initialization during E2E runs. Use `?disableEntropy=1` to skip entirely.
+- E2E flow: the first spec generates a key pair and writes the public/private keys to `cypress/fixtures/keys.json`. Subsequent specs reuse those keys.
 
 ## Technical Details
 

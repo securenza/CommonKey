@@ -1,3 +1,4 @@
+
 document.addEventListener('DOMContentLoaded', () => {
     // TOAST
     const toastContainer = document.createElement('div');
@@ -20,19 +21,55 @@ document.addEventListener('DOMContentLoaded', () => {
     const countEl = document.getElementById('entropy-count');
     const progressEl = document.getElementById('entropy-progress');
     const entropy = [];
-    document.body.addEventListener('mousemove', function onMove(e) {
-      if (entropy.length < 100) {
-        entropy.push(e.clientX & 0xff, e.clientY & 0xff);
-        const progress = Math.min(entropy.length, 100);
-        countEl.textContent = progress;
-        progressEl.style.width = `${progress}%`;
-      }
-      if (entropy.length >= 100) {
-        document.body.removeEventListener('mousemove', onMove);
-        overlay.style.display = 'none';
-        showToast('Security initialization complete!', 'success');
-      }
-    });
+
+    function completeEntropy() {
+      if (countEl) countEl.textContent = '100';
+      if (progressEl) progressEl.style.width = '100%';
+      if (overlay) overlay.style.display = 'none';
+      showToast('Security initialization complete!', 'success');
+    }
+
+    function simulateEntropy() {
+      // Feed random data until progress reaches 100, mirroring normal UI updates
+      const step = () => {
+        if (entropy.length < 100) {
+          entropy.push((Math.random() * 256) | 0, (Math.random() * 256) | 0);
+          const progress = Math.min(entropy.length, 100);
+          if (countEl) countEl.textContent = progress;
+          if (progressEl) progressEl.style.width = `${progress}%`;
+          requestAnimationFrame(step);
+        } else {
+          completeEntropy();
+        }
+      };
+      step();
+    }
+
+    const isCypress = typeof window !== 'undefined' && !!window.Cypress;
+    const shouldSimulate = /[?&]simulateEntropy=1\b/.test(location.search) || (isCypress && !/[?&]disableEntropy=1\b/.test(location.search));
+    const shouldDisable = /[?&]disableEntropy=1\b/.test(location.search);
+
+    if (shouldDisable) {
+      // Explicitly disable overlay
+      completeEntropy();
+    } else if (shouldSimulate) {
+      // Simulate entropy for E2E or when requested via URL
+      simulateEntropy();
+    } else {
+      // Normal behavior: collect entropy from mouse movement
+      document.body.addEventListener('mousemove', function onMove(e) {
+        if (entropy.length < 100) {
+          entropy.push(e.clientX & 0xff, e.clientY & 0xff);
+          const progress = Math.min(entropy.length, 100);
+          countEl.textContent = progress;
+          progressEl.style.width = `${progress}%`;
+        }
+        if (entropy.length >= 100) {
+          document.body.removeEventListener('mousemove', onMove);
+          completeEntropy();
+        }
+      });
+    }
   
     // DARK MODE with shadcn/ui theming
     const darkToggle = document.getElementById('toggle-dark');
@@ -208,34 +245,49 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // KEYBOARD SHORTCUTS
     function setupKeyboardShortcuts() {
+      function isEditableTarget(el) {
+        if (!el) return false;
+        const tag = (el.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return true;
+        if (el.isContentEditable) return true;
+        // ARIA-compatible textboxes
+        if (el.getAttribute && el.getAttribute('role') === 'textbox') return true;
+        return false;
+      }
+
       document.addEventListener('keydown', (e) => {
+        // Never intercept native shortcuts while typing
+        if (isEditableTarget(e.target)) return;
+
         if (e.ctrlKey || e.metaKey) {
-          switch(e.key.toLowerCase()) {
-            case 'g':
-              e.preventDefault();
-              location.hash = '#keygen';
-              document.getElementById('gen-name').focus();
-              break;
-            case 'e':
-              e.preventDefault();
-              location.hash = '#encrypt';
-              document.getElementById('encrypt-message').focus();
-              break;
-            case 'd':
-              e.preventDefault();
-              location.hash = '#decrypt';
-              document.getElementById('decrypt-message').focus();
-              break;
-            case 's':
-              e.preventDefault();
-              location.hash = '#sign';
-              document.getElementById('sign-message').focus();
-              break;
-            case 'v':
-              e.preventDefault();
-              location.hash = '#verify';
-              document.getElementById('verify-message').focus();
-              break;
+          const key = e.key.toLowerCase();
+          // Note: Do NOT bind to 'v' (paste). Use Ctrl/Cmd+Shift+Y for Verify instead.
+          if (key === 'g') {
+            e.preventDefault();
+            location.hash = '#keygen';
+            const el = document.getElementById('gen-name');
+            if (el) el.focus();
+          } else if (key === 'e') {
+            e.preventDefault();
+            location.hash = '#encrypt';
+            const el = document.getElementById('encrypt-message');
+            if (el) el.focus();
+          } else if (key === 'd') {
+            e.preventDefault();
+            location.hash = '#decrypt';
+            const el = document.getElementById('decrypt-message');
+            if (el) el.focus();
+          } else if (key === 's') {
+            e.preventDefault();
+            location.hash = '#sign';
+            const el = document.getElementById('sign-message');
+            if (el) el.focus();
+          } else if (e.shiftKey && key === 'y') {
+            // New mapping for Verify: Ctrl/Cmd+Shift+Y
+            e.preventDefault();
+            location.hash = '#verify';
+            const el = document.getElementById('verify-message');
+            if (el) el.focus();
           }
         }
       });
@@ -386,8 +438,24 @@ document.addEventListener('DOMContentLoaded', () => {
     setupForm('form-decrypt', async () => {
       const message = await openpgp.readMessage({ armoredMessage: decryptMessage.value });
       const privateKey = await openpgp.readPrivateKey({ armoredKey: decryptPrivkey.value });
-      const decryptedPrivateKey = await openpgp.decryptKey({ privateKey, passphrase: decryptPassphrase.value || undefined });
-      const { data: decrypted } = await openpgp.decrypt({ message, decryptionKeys: decryptedPrivateKey });
+
+      // Use the private key directly if no passphrase; otherwise decrypt with passphrase.
+      let usablePrivateKey = privateKey;
+      if (decryptPassphrase.value) {
+        try {
+          usablePrivateKey = await openpgp.decryptKey({
+            privateKey,
+            passphrase: decryptPassphrase.value
+          });
+        } catch (err) {
+          // If the key is already decrypted, proceed with the original key
+          if (!String(err && err.message || '').includes('already decrypted')) {
+            throw err;
+          }
+        }
+      }
+
+      const { data: decrypted } = await openpgp.decrypt({ message, decryptionKeys: usablePrivateKey });
       outputDecrypt.textContent = decrypted;
       showToast('Message decrypted', 'success');
     });
@@ -401,8 +469,22 @@ document.addEventListener('DOMContentLoaded', () => {
     setupForm('form-sign', async () => {
       const message = await openpgp.createMessage({ text: signMessage.value });
       const privateKey = await openpgp.readPrivateKey({ armoredKey: signPrivkey.value });
-      const decryptedPrivateKey = await openpgp.decryptKey({ privateKey, passphrase: signPassphrase.value || undefined });
-      const signature = await openpgp.sign({ message, signingKeys: decryptedPrivateKey });
+
+      let signingKey = privateKey;
+      if (signPassphrase.value) {
+        try {
+          signingKey = await openpgp.decryptKey({
+            privateKey,
+            passphrase: signPassphrase.value
+          });
+        } catch (err) {
+          if (!String(err && err.message || '').includes('already decrypted')) {
+            throw err;
+          }
+        }
+      }
+
+      const signature = await openpgp.sign({ message, signingKeys: signingKey });
       outputSign.textContent = signature;
       downloadSignature.classList.remove('hidden');
       downloadSignature.onclick = () => downloadFile('signature.asc', signature);
@@ -431,8 +513,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const downloadRevocation = document.getElementById('download-revocation');
     setupForm('form-revoke', async () => {
       const privateKey = await openpgp.readPrivateKey({ armoredKey: revokePrivkey.value });
-      const decryptedPrivateKey = await openpgp.decryptKey({ privateKey, passphrase: revokePassphrase.value || undefined });
-      const revocationCertificate = await openpgp.revokeKey({ key: decryptedPrivateKey, reasonForRevocation: { flag: +revokeReason.value, string: revokeDescription.value } });
+
+      let keyForRevocation = privateKey;
+      if (revokePassphrase.value) {
+        try {
+          keyForRevocation = await openpgp.decryptKey({
+            privateKey,
+            passphrase: revokePassphrase.value
+          });
+        } catch (err) {
+          if (!String(err && err.message || '').includes('already decrypted')) {
+            throw err;
+          }
+        }
+      }
+
+      const revocationCertificate = await openpgp.revokeKey({
+        key: keyForRevocation,
+        reasonForRevocation: { flag: +revokeReason.value, string: revokeDescription.value }
+      });
       outputRevoke.textContent = revocationCertificate;
       downloadRevocation.classList.remove('hidden');
       downloadRevocation.onclick = () => downloadFile('revocation.asc', revocationCertificate);
